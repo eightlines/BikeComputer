@@ -53,3 +53,9 @@ If the port doesn't appear, hold BOOT, tap RST, then release BOOT.
 | `main/ui.c` | Screen layout |
 | `main/display.c` | AMOLED driver |
 | `main/font.c` | Barlow Condensed, SIL OFL 1.1 (`FONT_LICENSE.txt`) |
+
+## License
+
+MIT, see `LICENSE`. Two parts have their own licenses: the font in `main/font.c` is under the
+SIL Open Font License 1.1 (`FONT_LICENSE.txt`), and esp32-ant, which you download separately,
+is under Apache 2.0.
