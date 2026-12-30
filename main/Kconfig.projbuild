@@ -1,0 +1,83 @@
+menu "AXS ANT+ reader"
+
+    config AXS_SENSOR_ID
+        int "Shifting sensor ID (0 = find any)"
+        range 0 2147483647
+        default 0
+        help
+            Search misses about 5% of ANT+ IDs. If nothing is found, enter the
+            sensor ID that your Garmin shows for the derailleur.
+
+    config AXS_BETTER_SYNC
+        bool "Listen for the remembered derailleur's own start pattern"
+        default y
+        help
+            Turning this off also stops the hopping between sensors.
+            The ANT library's search pattern begins with two start bytes, but
+            ANT+ sends one, so it misses messages. Once a derailleur has been
+            remembered, listen for one start byte plus part of its ID instead.
+            Turn this off if fewer messages arrive with it on.
+
+    config AXS_BIRTH_YEAR
+        int "Rider's birth year"
+        range 1920 2020
+        default 1980
+        help
+            Used to estimate your maximum heart rate as 220 minus your age. The
+            board has no clock, so your age is worked out when you build.
+            Rebuild once a year to keep it current.
+
+    config AXS_MAX_HEART_RATE
+        int "Measured maximum heart rate (0 = estimate from age)"
+        range 0 230
+        default 0
+        help
+            The estimate can easily be 10 beats out. If you know your real
+            maximum, enter it here.
+
+    config AXS_HEART_LOW
+        int "Lower heart-rate threshold, % of maximum"
+        range 30 95
+        default 50
+
+    config AXS_HEART_TARGET
+        int "Target heart rate, % of maximum"
+        range 30 100
+        default 70
+
+    config AXS_HEART_HIGH
+        int "Upper heart-rate threshold, % of maximum"
+        range 40 100
+        default 85
+
+    config AXS_ZONE_1
+        int "Zone 1 starts at, % of maximum"
+        range 20 100
+        default 50
+
+    config AXS_ZONE_2
+        int "Zone 2 starts at, % of maximum"
+        range 20 100
+        default 60
+
+    config AXS_ZONE_3
+        int "Zone 3 starts at, % of maximum"
+        range 20 100
+        default 70
+
+    config AXS_ZONE_4
+        int "Zone 4 starts at, % of maximum"
+        range 20 100
+        default 80
+
+    config AXS_ZONE_5
+        int "Zone 5 starts at, % of maximum"
+        range 20 100
+        default 90
+
+    config AXS_HEART_GRAPH_MINUTES
+        int "Length of the heart-rate graph, in minutes"
+        range 2 180
+        default 10
+
+endmenu

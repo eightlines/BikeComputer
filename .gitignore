@@ -1,0 +1,4 @@
+build/
+esp32-ant/
+sdkconfig
+sdkconfig.old

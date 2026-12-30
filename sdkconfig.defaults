@@ -1,0 +1,15 @@
+CONFIG_IDF_TARGET="esp32s3"
+
+# LILYGO T-Display-S3 AMOLED: 16 MB flash, console on its USB port.
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# The ANT library drives the Bluetooth controller directly, with no BLE host.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_CONTROLLER_ONLY=y
+
+# The library waits in 1 ms steps. At the default 100 Hz those waits round down
+# to zero, and its task then spins and trips the watchdog.
+CONFIG_FREERTOS_HZ=1000
+
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
