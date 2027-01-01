@@ -18,6 +18,24 @@
     "high": 338
   },
   {
+    "slug": "captain-ahab",
+    "title": "Captain Ahab",
+    "roads": false,
+    "trails": 22,
+    "km": 83.6,
+    "low": 1198,
+    "high": 1822
+  },
+  {
+    "slug": "gold-bar-rim",
+    "title": "Gold Bar Rim",
+    "roads": false,
+    "trails": 18,
+    "km": 77.1,
+    "low": 1199,
+    "high": 1829
+  },
+  {
     "slug": "hilton-falls",
     "title": "Hilton Falls",
     "roads": false,
@@ -39,10 +57,19 @@
     "slug": "moab-brand-trails",
     "title": "Moab Brand Trails",
     "roads": false,
-    "trails": 34,
-    "km": 158.8,
-    "low": 1231,
+    "trails": 50,
+    "km": 206.8,
+    "low": 1204,
     "high": 1790
+  },
+  {
+    "slug": "pipe-dream",
+    "title": "Pipe Dream",
+    "roads": false,
+    "trails": 11,
+    "km": 71.5,
+    "low": 1202,
+    "high": 1991
   },
   {
     "slug": "sentiers-du-moulin",
@@ -57,9 +84,9 @@
     "slug": "slickrock",
     "title": "Slickrock",
     "roads": false,
-    "trails": 29,
-    "km": 115.9,
-    "low": 1205,
+    "trails": 38,
+    "km": 153.6,
+    "low": 1203,
     "high": 1945
   },
   {
