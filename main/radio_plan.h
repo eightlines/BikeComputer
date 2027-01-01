@@ -4,7 +4,9 @@
 // The radio can only wait for one start pattern at a time, and the derailleur
 // needs its own. Both sensors send about four times a second on a steady beat,
 // so the radio stays with the derailleur and hops over to the strap about once
-// a second, choosing a beat that doesn't clash.
+// a second, choosing a beat that doesn't clash. The two beats drift, so about
+// every 17 seconds they clash for a few seconds. Then the bike wins, unless
+// prefer_strap is set.
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
@@ -26,6 +28,7 @@ typedef enum { LISTEN_ANY, LISTEN_BIKE, LISTEN_STRAP } listen_t;
 
 typedef struct {
     bool bike_known, strap_known, strap_hinted;  // hinted = only the printed ID is known
+    bool prefer_strap;           // which one wins when their messages clash
     bool bike_heard, strap_heard;
     uint32_t bike_at, strap_at;  // last message from each
     uint32_t switch_time;        // how long changing pattern takes
@@ -79,7 +82,7 @@ static inline listen_t plan_next(plan_t *p, uint32_t now)
         if (left > lead || left < lead - (int32_t)TICKS(3)) return LISTEN_BIKE;
 
         const uint32_t back = due + PLAN_GUARD + p->switch_time;
-        if (p->bike_heard) {
+        if (p->bike_heard && !p->prefer_strap) {
             const uint32_t from = now - TICKS(1);
             const uint32_t next =
                 p->bike_at + ((from - p->bike_at) / BIKE_PERIOD + 1) * BIKE_PERIOD;

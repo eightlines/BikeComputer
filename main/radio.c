@@ -37,6 +37,7 @@ static const char *TAG = "radio";
 static ant_espphy_t s_phy;
 static QueueHandle_t s_frames;
 static volatile uint16_t s_bike, s_strap;
+static volatile bool s_prefer_strap;
 static volatile int s_switch_ms, s_missed;
 static int s_restarts;
 
@@ -167,6 +168,7 @@ static void radio_task(void *arg)
         }
 
         plan.bike_known = AXS_BETTER_SYNC && s_bike;
+        plan.prefer_strap = s_prefer_strap;
         plan.strap_known = s_strap != 0;
         plan.strap_hinted = HEART_RATE_ID != 0;
         if (s_switch_ms) plan.switch_time = TICKS(s_switch_ms > 40 ? 40 : s_switch_ms);
@@ -202,6 +204,7 @@ bool radio_start(uint16_t bike, uint16_t strap)
 
 void radio_set_bike(uint16_t device) { s_bike = device; }
 void radio_set_strap(uint16_t device) { s_strap = device; }
+void radio_prefer_strap(bool prefer) { s_prefer_strap = prefer; }
 bool radio_read(radio_frame_t *frame) { return xQueueReceive(s_frames, frame, 0) == pdTRUE; }
 int radio_switch_ms(void) { return s_switch_ms; }
 int radio_missed(void) { return s_missed; }

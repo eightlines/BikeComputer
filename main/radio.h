@@ -14,6 +14,7 @@ typedef struct {
 bool radio_start(uint16_t bike, uint16_t strap);
 void radio_set_bike(uint16_t device);
 void radio_set_strap(uint16_t device);
+void radio_prefer_strap(bool prefer);   // which one wins when their messages clash
 bool radio_read(radio_frame_t *frame);  // false if nothing is waiting
 int radio_switch_ms(void);              // time taken to change pattern
 int radio_missed(void);                 // changes that needed more than one try
