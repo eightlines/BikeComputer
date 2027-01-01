@@ -1,6 +1,6 @@
 """Contour lines and shaded hills for the browser map, for make_map.py --terrain.
 
-Uses the same laser scans as heights.py, so it's for Canada only.
+Uses the same laser scans as heights.py, so it's for Canada and the United States.
 Needs two packages: pip install rasterio contourpy
 """
 import base64, json, math, sys, warnings
@@ -60,7 +60,7 @@ def make(edges):
         from rasterio.enums import Resampling
         from rasterio.transform import from_origin
         from rasterio.warp import reproject, transform_bounds
-        from rasterio.windows import Window
+        from rasterio.windows import Window, intersect
     except ImportError:
         sys.exit("The terrain needs two packages. Install them with: python -m pip install rasterio contourpy")
     lats = [p[0] for e in edges for p in e["line"]]
@@ -79,30 +79,39 @@ def make(edges):
         sys.exit("That area is too big for --terrain. Choose a smaller one.")
     # Rows and columns follow latitude and longitude, so the page can lay it straight under the trails
     grid = from_origin(west, north, (east - west) / cols, (north - south) / rows)
-    land, rough = numpy.full((rows, cols), numpy.nan, "float32"), 0.0
-    print("Downloading the terrain from Natural Resources Canada...")
+    land, rough, lands = numpy.full((rows, cols), numpy.nan, "float32"), 0.0, set()
+    print("Downloading the terrain...")
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_TIMEOUT="60", GDAL_HTTP_MAX_RETRY="3"):
         for name, href in heights.files((south, west, north, east)):
             if not numpy.isnan(land).any():
                 break
             with rasterio.open("/vsicurl/" + href) as source:
                 box = source.window(*transform_bounds("EPSG:4326", source.crs, west, south, east, north))
-                area = box.intersection(Window(0, 0, source.width, source.height)).round_offsets().round_lengths()
-                fine = max(source.res[0], cell * 0.8)
-                shape = (max(1, round(area.height * source.res[0] / fine)),
-                         max(1, round(area.width * source.res[1] / fine)))
+                whole = Window(0, 0, source.width, source.height)
+                if not intersect(box, whole):
+                    continue
+                area = box.intersection(whole).round_offsets().round_lengths()
+                if area.width < 1 or area.height < 1:
+                    continue
+                # Metres across each square. The rougher U.S. map counts in degrees
+                down, across = source.res if source.crs.is_projected else (source.res[0] * DEGREE, source.res[1] * wide)
+                shape = tuple(max(1, round(size * each / max(each, cell * 0.8)))
+                              for size, each in ((area.height, down), (area.width, across)))
                 raw = source.read(1, window=area, out_shape=shape, resampling=Resampling.average, masked=True)
                 place = source.window_transform(area) * rasterio.Affine.scale(area.width / shape[1], area.height / shape[0])
                 new = numpy.full_like(land, numpy.nan)
                 reproject(raw.astype("float32").filled(numpy.nan), new, src_transform=place, src_crs=source.crs,
                           src_nodata=numpy.nan, dst_transform=grid, dst_crs="EPSG:4326", dst_nodata=numpy.nan,
                           resampling=Resampling.bilinear)
-                if name == heights.ROUGH:
-                    rough = float(numpy.isnan(land).mean())
+                filled = numpy.isnan(land) & ~numpy.isnan(new)
+                if filled.any():
+                    lands.add(heights.country(name))
+                if name in heights.ROUGH:
+                    rough += float(filled.mean())
                 land = numpy.where(numpy.isnan(land), new, land)
             print(f"  {name}: {100 * (1 - numpy.isnan(land).mean()):.1f}% of the area so far")
     if numpy.isnan(land).all():
-        sys.exit("There are no heights for this area, so --terrain can't be used here. It only works in Canada.")
+        sys.exit("There are no heights for this area, so --terrain can't be used here. It only works in Canada and the United States.")
     low, high = float(numpy.nanmin(land)), float(numpy.nanmax(land))
     gaps = numpy.isnan(land)
     full = numpy.where(gaps, numpy.nanmean(land), land).astype(float)
@@ -140,4 +149,4 @@ def make(edges):
             points = [(round(x), round(y)) for x, y in simplify(points, 0.3 * cell)]
             lines.append([level, *points[0]] + [v for a, b in zip(points, points[1:]) for v in (b[0] - a[0], b[1] - a[1])])
     return {"box": [round(v, 7) for v in (north, west, south, east)], "size": [cols * cell, rows * cell],
-            "low": round(low), "high": round(high), "step": step, "rough": round(rough, 2), "picture": picture, "lines": lines}
+            "low": round(low), "high": round(high), "step": step, "rough": round(rough, 2), "from": sorted(lands), "picture": picture, "lines": lines}

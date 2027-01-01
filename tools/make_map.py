@@ -440,13 +440,16 @@ def write(path, title, roads, names, nodes, edges, features, segments):
     return count
 
 
-def write_page(path, slug, title, roads, names, nodes, edges, features, segments, land=None, rough=0):
+def write_page(path, slug, title, roads, names, nodes, edges, features, segments, land=None, rough=0, lands=("ca",)):
     """A map to look at in a browser."""
     near = lambda p: [round(p[0], 6), round(p[1], 6)]
     data = {"title": tidy(title), "roads": bool(roads), "names": names, "nodes": [near(n) for n in nodes],
             "edges": [[e["from"], e["to"], e["name"], e["oneway"], round(e["length"], 1),
                        [near(p) for p in e["line"]], e["level"], e.get("heights")] for e in edges],
             "features": features, "segments": segments, "land": land, "rough": round(rough, 2)}
+    countries = sorted({*lands, *(land.get("from", ["ca"]) if land else [])})
+    if countries != ["ca"]:
+        data["from"] = countries
     page = (HERE / "map_page.html").read_text(encoding="utf-8")
     alone = path.resolve().parent != gallery.MAPS
     if alone:  # a page that has to work without the files beside it
@@ -496,11 +499,11 @@ def main():
     ask.add_argument("--keep-all", action="store_true",
                      help="keep separate groups of trails that have no names")
     ask.add_argument("--heights", action="store_true",
-                     help="look up how high the ground is along each one (Canada only, needs rasterio).\n"
+                     help="look up how high the ground is along each one (Canada and the United States, needs rasterio).\n"
                      "They're saved, and used again next time without asking")
     ask.add_argument("--terrain", action="store_true",
-                     help="put contour lines and shaded hills on the browser map (Canada only,\n"
-                     "needs rasterio and contourpy). Saved for next time, like the heights")
+                     help="put contour lines and shaded hills on the browser map (Canada and the United\n"
+                     "States, needs rasterio and contourpy). Saved for next time, like the heights")
     ask.add_argument("--heights-file", help="where to keep them (default: tools/downloads/TITLE-heights.json)")
     ask.add_argument("--output", default=str(HERE.parent / "main" / "map_data.c"))
     ask.add_argument("--page", help="where to write the map you can open in a browser\n"
@@ -554,12 +557,12 @@ def main():
 
     names, nodes, edges, features, segments = build(data, a.roads, extra, segments, a.keep_all)
     try:
-        known, rough = heights.add(edges, pathlib.Path(a.heights_file or HERE / "downloads" / f"{slug}-heights.json"), a.heights)
+        known, rough, lands = heights.add(edges, pathlib.Path(a.heights_file or HERE / "downloads" / f"{slug}-heights.json"), a.heights)
     except OSError as err:
         sys.exit(f"Couldn't look up the heights ({err}). Try again in a minute, or leave out --heights.")
     if known or a.heights:
         print(f"  Heights for {known} of {len(edges)} stretches"
-              + (f", {100 * rough:.0f}% of the length from the rougher 30 m map" if rough > 0.005 else ""))
+              + (f", {100 * rough:.0f}% of the length from a rougher map" if rough > 0.005 else ""))
     try:
         land = terrain.get(edges, HERE / "downloads" / f"{slug}-terrain.json", a.terrain)
     except OSError as err:
@@ -569,7 +572,7 @@ def main():
     if not a.page_only:
         points = write(pathlib.Path(a.output), title, a.roads, names, nodes, edges, features, segments)
         print(f"Wrote {a.output}: about {(points * 8 + len(edges) * 44 + len(nodes) * 16) / 1024:.0f} KB of flash")
-    write_page(pathlib.Path(page), slug, title, a.roads, names, nodes, edges, features, segments, land, rough)
+    write_page(pathlib.Path(page), slug, title, a.roads, names, nodes, edges, features, segments, land, rough, lands)
 
     totals = collections.defaultdict(float)
     for e in edges:

@@ -88,9 +88,11 @@ where you can ride next from each one. You can also copy coordinates from it for
 - `--place` lists what OpenStreetMap has and uses the first. `--match 2` picks the second, and `--wider 2` goes 2 km
   further on every side if trails are cut off. `--bbox` takes an exact area instead.
 - `--page-only` leaves the bike computer's map alone.
-- `--heights` adds climbs and descents, and `--terrain` adds contour lines and shaded hills. Both come from Natural
-  Resources Canada's laser scans, or its rougher 30 m map where there are none, so they're for Canada only. Tunnels and
-  bridges get a straight slope. The bike computer doesn't use heights yet.
+- `--heights` adds climbs and descents, and `--terrain` adds contour lines and shaded hills. They work in
+  Canada and the United States, from laser scans of the ground, or a rougher map where there are none (30 m in Canada,
+  10 m in the U.S.). Tunnels and bridges get a straight slope. The bike computer doesn't use heights yet.
+- Anywhere else, leave out `--heights` and `--terrain`. Everything but the ridgelines and contours still works.
+- The U.S. search for laser scans is often busy. The tool tries five times, then asks you to try again later.
 - Downloads are kept in `tools/downloads`, which isn't in Git.
 
 ### Change how the maps look
@@ -148,5 +150,6 @@ only, and one numbered layer for each pen. To plot one pen at a time with the Ax
 MIT, see `LICENSE`. Some parts have their own licenses: the font in `main/font.c` and `main/font_nav.c` is under the
 SIL Open Font License 1.1 (`FONT_LICENSE.txt`), and esp32-ant, which you download separately,
 is under Apache 2.0. Downloaded maps are
-© OpenStreetMap contributors, under the [ODbL](https://www.openstreetmap.org/copyright). Heights contain
+© OpenStreetMap contributors, under the [ODbL](https://www.openstreetmap.org/copyright). Canadian heights contain
 information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+U.S. heights are from the U.S. Geological Survey, and are in the public domain.

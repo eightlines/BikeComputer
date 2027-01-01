@@ -1,15 +1,19 @@
 """Looks up ground heights along each trail or road, for make_map.py --heights.
 
-Heights come from Natural Resources Canada's HRDEM Mosaic: laser scans from aircraft, in 1 m squares
+In Canada they come from Natural Resources Canada's HRDEM Mosaic: laser scans from aircraft, in 1 m squares
 (2 m where that's all there is). Places that haven't been scanned use the rougher MRDEM, a 30 m map of the
-ground across the whole country. Canada only. Needs the rasterio package: pip install rasterio
-Contains information licensed under the Open Government Licence - Canada.
+ground across the whole country. In the United States they come from the U.S. Geological Survey's 3D Elevation
+Program: 1 m laser scans, then its 10 m map. Nowhere else yet. Needs the rasterio package: pip install rasterio
+Contains information licensed under the Open Government Licence - Canada. The U.S. data is public domain.
 """
-import json, math, sys, urllib.parse, urllib.request
+import collections, json, math, sys, time, urllib.error, urllib.parse, urllib.request
 
 SEARCH = "https://datacube.services.geo.ca/stac/api/search"
 SETS = ("hrdem-mosaic-1m", "hrdem-mosaic-2m", "mrdem-30")
-ROUGH = "mrdem-30"
+US_SEARCH = "https://tnmaccess.nationalmap.gov/api/v1/products"
+US_LASER = "Digital Elevation Model (DEM) 1 meter"
+US_ROUGH = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/{0}/USGS_13_{0}.tif"
+ROUGH = {"mrdem-30", "usgs-10m"}
 LOOK = 2     # metres between look-ups
 KEEP = 10    # metres between the heights kept, about
 SMOOTH = 15  # metres either side to average over
@@ -52,8 +56,32 @@ def smooth(raw, step):
     return out
 
 
+def american(box):
+    """The U.S. laser scans that cover an area. They come as separate surveys in 10 km squares. The survey with
+    the most squares here goes first, then the newest, so that there are as few seams as possible."""
+    south, west, north, east = box
+    ask = urllib.parse.urlencode({"datasets": US_LASER, "bbox": f"{west},{south},{east},{north}",
+                                  "prodFormats": "GeoTIFF", "max": 500})
+    for wait in (5, 15, 30, 60, 0):  # it's often too busy to answer
+        try:
+            with urllib.request.urlopen(f"{US_SEARCH}?{ask}", timeout=90) as reply:
+                items = json.load(reply)["items"]
+            break
+        except (OSError, ValueError, KeyError) as err:
+            if not wait:
+                raise OSError(f"the U.S. Geological Survey's search isn't answering: {err}") from err
+            print(f"  The U.S. search is busy ({err}). Trying again in {wait} seconds...", flush=True)
+            time.sleep(wait)
+    surveys = collections.defaultdict(list)
+    for item in items:
+        surveys[item["downloadURL"].split("/")[-3]].append(item)
+    order = sorted(surveys.values(), key=lambda s: (len(s), max(i["publicationDate"] for i in s)), reverse=True)
+    return [item["downloadURL"] for survey in order for item in survey]
+
+
 def files(box):
-    """The elevation files that cover an area, the most detailed first."""
+    """The elevation files that cover an area, the most detailed first. The U.S. ones are only looked up
+    if the Canadian ones leave gaps."""
     south, west, north, east = box
     for name in SETS:
         ask = urllib.parse.urlencode({"collections": name, "bbox": f"{west},{south},{east},{north}", "limit": 20})
@@ -61,16 +89,37 @@ def files(box):
             for item in json.load(reply)["features"]:
                 if "dtm" in item["assets"]:
                     yield name, item["assets"]["dtm"]["href"]
+    if not (17 < north and south < 72 and -180 <= west and east < -64):
+        return
+    for href in american(box):
+        yield "usgs-1m", href
+    for lat in range(math.ceil(south), math.ceil(north) + 1):  # named after their north-west corners
+        for lon in range(math.floor(west), math.floor(east) + 1):
+            href = US_ROUGH.format(f"n{lat:02d}w{-lon:03d}")
+            try:
+                urllib.request.urlopen(urllib.request.Request(href, method="HEAD"), timeout=60).close()
+            except urllib.error.HTTPError as err:
+                if err.code in (403, 404):  # no such square: sea, or another country
+                    continue
+                raise
+            yield "usgs-10m", href
+
+
+def country(name):
+    return "us" if name.startswith("usgs") else "ca"
 
 
 def add(edges, store, download):
     """Gives every edge its "heights", from the saved file and, if asked, from the internet.
-    Returns how many edges have them, and what share of the length uses the rougher map."""
+    Returns how many edges have them, what share of the length uses the rougher map, and the countries
+    whose data it is."""
     saved = json.loads(store.read_text(encoding="utf-8")) if store.exists() else {}
     need = [e for e in edges if key(e) not in saved]
     if need and download:
-        new, coarse = look_up(need)
+        new, coarse, lands = look_up(need)
         saved.update(new)
+        if lands:
+            saved["from"] = sorted({*saved.get("from", []), *lands})
         saved["rough"] = sorted({*saved.get("rough", []), *coarse} & saved.keys())
         store.parent.mkdir(parents=True, exist_ok=True)
         store.write_text(json.dumps(saved, separators=(",", ":")), encoding="utf-8", newline="\n")
@@ -80,7 +129,8 @@ def add(edges, store, download):
             e["heights"] = [round(h[0] + (h[-1] - h[0]) * i / (len(h) - 1), 1) for i in range(len(h))]
     rough = set(saved.get("rough", []))
     return (sum(1 for e in edges if e["heights"]),
-            sum(e["length"] for e in edges if key(e) in rough) / sum(e["length"] for e in edges))
+            sum(e["length"] for e in edges if key(e) in rough) / sum(e["length"] for e in edges),
+            saved.get("from", ["ca"]))
 
 
 def look_up(edges):
@@ -98,17 +148,16 @@ def look_up(edges):
         parts.append((len(spots), keep, each))
         spots += walk(e["line"], keep * each)
     lats, lons = [p[0] for p in spots], [p[1] for p in spots]
-    found, coarse = numpy.full(len(spots), numpy.nan), set()
-    print("Looking up heights from Natural Resources Canada...")
+    found, coarse, lands = numpy.full(len(spots), numpy.nan), numpy.zeros(len(spots), bool), set()
+    print("Looking up heights...")
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_TIMEOUT="60",
                       GDAL_HTTP_MAX_RETRY="3"):
         for name, href in files((min(lats), min(lons), max(lats), max(lons))):
             lost = numpy.isnan(found)
-            if name == ROUGH:  # all or nothing for each stretch, so none has a false step along it
+            if name in ROUGH:  # all or nothing for each stretch, so none has a false step along it
                 for e, (start, keep, each) in zip(edges, parts):
                     if lost[start:start + keep * each + 1].any():
                         lost[start:start + keep * each + 1] = True
-                        coarse.add(key(e))
             left = numpy.flatnonzero(lost)
             if not len(left):
                 break
@@ -117,13 +166,14 @@ def look_up(edges):
                 # Columns and rows counted from the middle of the first square
                 cols = (numpy.array(xs) - grid.transform.c) / grid.transform.a - 0.5
                 rows = (numpy.array(ys) - grid.transform.f) / grid.transform.e - 0.5
+                # Other files have the ones past this file's edges
+                inside = (rows >= 0) & (cols >= 0) & (rows <= grid.height - 1) & (cols <= grid.width - 1)
+                left, rows, cols = left[inside], rows[inside], cols[inside]
                 size = 2048
                 blocks = {}
                 for n, where in enumerate(zip((rows // size).astype(int), (cols // size).astype(int))):
                     blocks.setdefault(where, []).append(n)
                 for (r, c), which in blocks.items():
-                    if r < 0 or c < 0 or r * size >= grid.height or c * size >= grid.width:
-                        continue
                     area = Window(c * size, r * size, min(size + 1, grid.width - c * size),
                                   min(size + 1, grid.height - r * size))
                     land = grid.read(1, window=area, masked=True).astype(float).filled(numpy.nan)
@@ -131,13 +181,20 @@ def look_up(edges):
                     y0, x0 = y.astype(int), x.astype(int)
                     y1, x1 = numpy.minimum(y0 + 1, land.shape[0] - 1), numpy.minimum(x0 + 1, land.shape[1] - 1)
                     fy, fx = y - y0, x - x0
-                    found[left[which]] = ((land[y0, x0] * (1 - fx) + land[y0, x1] * fx) * (1 - fy)
-                                          + (land[y1, x0] * (1 - fx) + land[y1, x1] * fx) * fy)
+                    high = ((land[y0, x0] * (1 - fx) + land[y0, x1] * fx) * (1 - fy)
+                            + (land[y1, x0] * (1 - fx) + land[y1, x1] * fx) * fy)
+                    good = ~numpy.isnan(high)
+                    spot = left[which][good]
+                    found[spot], coarse[spot] = high[good], name in ROUGH
+                    if len(spot):
+                        lands.add(country(name))
                 print(f"  {name}: {numpy.count_nonzero(~numpy.isnan(found))} of {len(found)} points so far")
-    out = {}
+    out, rough = {}, set()
     for e, (start, keep, each) in zip(edges, parts):
         raw = found[start:start + keep * each + 1]
         if not numpy.isnan(raw).any():
             fine = smooth([float(v) for v in raw], e["length"] / keep / each)
             out[key(e)] = [round(v, 1) for v in fine[::each]]
-    return out, coarse
+            if coarse[start:start + keep * each + 1].any():
+                rough.add(key(e))
+    return out, rough, lands

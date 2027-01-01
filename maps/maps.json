@@ -1,5 +1,14 @@
 [
   {
+    "slug": "albany-pine-bush-preserve",
+    "title": "Albany Pine Bush Preserve",
+    "roads": false,
+    "trails": 29,
+    "km": 49.1,
+    "low": 40,
+    "high": 153
+  },
+  {
     "slug": "bracebridge-resource-management-centre",
     "title": "Bracebridge Resource Management Centre",
     "roads": false,
@@ -27,6 +36,15 @@
     "high": 418
   },
   {
+    "slug": "moab-brand-trails",
+    "title": "Moab Brand Trails",
+    "roads": false,
+    "trails": 34,
+    "km": 158.8,
+    "low": 1231,
+    "high": 1790
+  },
+  {
     "slug": "sentiers-du-moulin",
     "title": "Sentiers du Moulin",
     "roads": false,
@@ -34,6 +52,15 @@
     "km": 123.5,
     "low": 170,
     "high": 686
+  },
+  {
+    "slug": "slickrock",
+    "title": "Slickrock",
+    "roads": false,
+    "trails": 29,
+    "km": 115.9,
+    "low": 1205,
+    "high": 1945
   },
   {
     "slug": "whistler",
