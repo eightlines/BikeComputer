@@ -12,7 +12,7 @@ document.body.insertAdjacentHTML('afterbegin',`<main><canvas id="map" aria-label
 <div id="credit">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a><span id="land" hidden></span><br>Unofficial map. Follow posted signs and closures.</div>
 <a id="by" href="https://brentmarshall.tech">Brent Marshall</a>
 <div id="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="fit" aria-label="Show everything" style="font-size:15px">All</button></div></main>
-<aside><div><h1 id="title">${esc(D.title)}</h1><p id="sum"></p></div>
+<aside><button id="fold" aria-expanded="true">Hide</button><div id="head"><h1 id="title">${esc(D.title)}</h1><p id="sum"></p></div>
 <div id="paint" role="group" aria-label="Trail colours"><button data-s="one">One colour</button><button data-s="level">Difficulty</button><button data-s="pastel">Pastel</button></div>
 <div id="card" aria-live="polite"></div>
 <input id="find" type="search" placeholder="Find a trail" aria-label="Find a trail" autocomplete="off">
@@ -529,7 +529,10 @@ cv.onpointerup=e=>{P.delete(e.pointerId);drag=null;if(moved>5)return;
  if(mode==="ride"){const r=Q.find(r=>{const X=r.x*z+ox,Y=r.y*z+oy;return e.offsetX>X-14&&e.offsetX<X+14+r.w&&Math.abs(e.offsetY-Y)<Math.max(9,ROW*z/2)});if(r&&r.d)ride(r.n);return}
  if(mode==="tree"){let hit=0;for(const n in T){const X=T[n].x*z+ox,Y=T[n].y*z+oy;if(e.offsetX>X-14&&e.offsetX<X+14+T[n].w&&Math.abs(e.offsetY-Y)<Math.max(10,ROW*z/2))hit=+n}if(hit||pick)choose(hit||pick);return}
  const x=(e.offsetX-ox)/z,y=(e.offsetY-oy)/z;let b=null,d=14/z;for(const n of J){const q=Math.hypot(n.at[0]-x,n.at[1]-y);if(q<d){d=q;b=n}}sel=b;spot=b?null:[x,y];card();draw()};
-let first=1;const ro=new ResizeObserver(()=>{const r=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;if(first){first=0;fit(main);if(D.roads){$('v-map').setAttribute('aria-pressed',true);$('loops').hidden=true;$('ground').hidden=!land}else{show('tree');delete saved.map;const v=$('v-'+asked);if(v&&!v.hidden&&asked!=='plot'&&asked!=='tree')show(asked)}legend()}else draw()});ro.observe(cv);
+// Phones can shrink the details to a bar. It stays that way on the next map
+function fold(on){document.body.classList.toggle('folded',on);$('fold').textContent=on?'Show':'Hide';$('fold').setAttribute('aria-label',(on?'Show':'Hide')+' the details');$('fold').setAttribute('aria-expanded',!on);try{localStorage.setItem('trail-details',on?'hidden':'shown')}catch{}}
+$('fold').onclick=()=>fold(!document.body.classList.contains('folded'));try{if(localStorage.getItem('trail-details')==='hidden')fold(true)}catch{}
+let first=1;const ro=new ResizeObserver(()=>{const r=devicePixelRatio||1;if(!first&&mode!=='ridge'){ox+=(cv.clientWidth-W)/2;oy+=(cv.clientHeight-H)/2}W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;if(first){first=0;fit(main);if(D.roads){$('v-map').setAttribute('aria-pressed',true);$('loops').hidden=true;$('ground').hidden=!land}else{show('tree');delete saved.map;const v=$('v-'+asked);if(v&&!v.hidden&&asked!=='plot'&&asked!=='tree')show(asked)}legend()}else draw()});ro.observe(cv);
 recolour(scheme);$('levels').innerHTML=[...new Set(E.filter(e=>e.n).map(e=>e.d??-1))].sort((a,b)=>(a<0)-(b<0)||a-b).map(d=>`<li>${chip(d)}${level(d)[0]}</li>`).join('');
 sel=J.reduce((a,b)=>{const c=n=>new Set(n.ways.map(w=>E[w[0]].n).filter(Boolean)).size;return c(b)>c(a)?b:a});list();card();document.fonts?.load('600 17px "Barlow Condensed"').then(()=>{plant(0);if(mode==='tree')fitTree();else if(mode==='ride'){plan();fitRide()}else if(mode==='tube'){tube=total=null;dig();fitTube()}else if(mode==='mesh'){mesh=null;weave();fitMesh();settle()}else if(mode==='chord'){ring=null;bend();fitChord()}else if(mode==='sun')fitSun();else if(mode==='ridge')fitRidge();else draw()},draw)
 }
