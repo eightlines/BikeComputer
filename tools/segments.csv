@@ -1,0 +1,3 @@
+# Your own segments, one per line: name,start latitude,start longitude,end latitude,end longitude
+# Run tools/make_map.py again after changing this file.
+# In OpenStreetMap, right-click the map and choose "Show address" to see a spot's coordinates.

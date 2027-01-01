@@ -81,3 +81,81 @@ menu "AXS ANT+ reader"
         default 10
 
 endmenu
+
+menu "Trail navigation"
+
+    choice NAV_UNITS
+        prompt "Distance units"
+        default NAV_KM
+
+        config NAV_KM
+            bool "Kilometres and metres"
+        config NAV_MILES
+            bool "Miles and feet"
+    endchoice
+
+    choice NAV_TOP
+        prompt "Top of the junction view"
+        default NAV_NORTH_UP
+
+        config NAV_NORTH_UP
+            bool "North"
+        config NAV_HEADING_UP
+            bool "The way you're riding"
+            help
+                Turns the trails, and the north mark, to face the way you're going.
+                The direction comes from GPS, which only knows it while you move.
+                When you stop, the last direction is kept.
+    endchoice
+
+    config NAV_JUNCTION_METRES
+        int "Show the junction view this close to a junction, in metres"
+        range 10 100
+        default 25
+
+    config NAV_WARN_METRES
+        int "Warn about things to look out for this far ahead, in metres"
+        range 20 300
+        default 60
+
+    config NAV_SEGMENT_METRES
+        int "Announce segments this far ahead, in metres"
+        range 50 1000
+        default 200
+
+    config NAV_SLOW_KMH
+        int "On roads, slowing below this shows any junction, in km/h"
+        range 0 40
+        default 12
+        help
+            Junctions with main roads always show. Side streets only show
+            when you're riding slower than this.
+
+    config NAV_AHEAD_METRES
+        int "Length of trail drawn ahead, in metres"
+        range 100 5000
+        default 300
+        help
+            About 300 suits trails, and 1000 suits roads.
+
+    config NAV_DEMO_RATE
+        int "Demo speed, times real time"
+        range 1 20
+        default 4
+
+    config NAV_GPS_RX_PIN
+        int "Pin that receives from the GPS (-1 = no GPS)"
+        range -1 48
+        default -1
+        help
+            LILYGO lists pin 44 for the GPS on the T5 E-Paper Pro. The
+            T-Display-S3 AMOLED has no GPS of its own.
+
+    config NAV_GPS_BAUD
+        int "GPS baud rate"
+        default 38400
+        help
+            The T5 E-Paper Pro comes with one of two modules: MIA-M10Q uses
+            38400 and L76K uses 9600.
+
+endmenu

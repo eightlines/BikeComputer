@@ -1,0 +1,3 @@
+# Your own things to look out for, one per line: latitude,longitude,label
+# Run tools/make_map.py again after changing this file.
+# 43.425849,-80.581756,Rock garden

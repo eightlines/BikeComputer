@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "heart_zone.h"
+#include "nav.h"
 #include "ride.h"
 #include "shifting.h"
 
@@ -11,7 +12,8 @@
 #define UI_HEIGHT 536
 #define UI_HISTORY 176  // points in the heart-rate graph
 
-typedef enum { UI_PAGE_GEARS, UI_PAGE_BATTERIES, UI_PAGE_HEART, UI_PAGE_RIDE, UI_PAGES } ui_page_t;
+typedef enum { UI_PAGE_GEARS, UI_PAGE_BATTERIES, UI_PAGE_HEART, UI_PAGE_RIDE, UI_PAGE_NAV, UI_PAGE_TUBE,
+               UI_PAGES } ui_page_t;
 
 typedef struct {
     ui_page_t page;
@@ -27,6 +29,9 @@ typedef struct {
     uint8_t bpm_history[UI_HISTORY];  // oldest first, 0 = no reading
     int history_minutes;
     int refused;    // just tried to shift past the end: 1 = easier, 2 = harder, 0 = no
+    nav_view_t nav;
+    bool miles;       // distances in miles and feet
+    bool heading_up;  // turn the junction view to face the way you're going
     char note[24];  // short message such as a button press, or empty
 } ui_model_t;
 

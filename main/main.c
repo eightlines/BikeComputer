@@ -21,6 +21,8 @@
 #include "display.h"
 #include "heart.h"
 #include "heart_zone.h"
+#include "location.h"
+#include "nav_demo.h"
 #include "radio.h"
 #include "ride.h"
 #include "shifting.h"
@@ -43,6 +45,11 @@
 #define DEMO_HOLD_MS    1000
 #define FORGET_HOLD_MS  5000
 #define RIDE_UPDATE_MS  10000
+
+#define GPS_LOST_MS     5000
+#define NAV_DEMO_MS     200    // how often the demo rider moves
+#define NAV_DEMO_SPEED  5.0f   // m/s
+#define NAV_DEMO_ROAD_SPEED 8.0f
 
 #define COMPONENT_REAR_MECH 2
 
@@ -310,6 +317,55 @@ static void demo_step(ui_model_t *demo)
     step = (step + 1) % 23;
 }
 
+static const nav_settings_t nav_settings = {
+    .junction_m = CONFIG_NAV_JUNCTION_METRES,
+    .warn_m = CONFIG_NAV_WARN_METRES,
+    .window_m = CONFIG_NAV_AHEAD_METRES,
+    .segment_m = CONFIG_NAV_SEGMENT_METRES,
+    .slow = CONFIG_NAV_SLOW_KMH / 3.6f,
+};
+
+// Follows the GPS, or a made-up rider in the demo. Returns the view to show.
+static const nav_view_t *navigate(bool demo, int64_t now)
+{
+    static nav_t live, made_up;
+    static nav_demo_t rider;
+    static nav_view_t live_view, demo_view;
+    static int64_t fix_at = -1, demo_next, demo_clock;
+    static bool started, was_demo;
+
+    if (!started) {
+        started = true;
+        nav_init(&live, &map_data, &nav_settings);
+        live_view.title = map_data.title;
+        live_view.map = &map_data;
+        live_view.edge = -1;
+    }
+    nav_fix_t fix;
+    if (location_read(&fix)) {
+        nav_update(&live, &fix, now, &live_view);
+        fix_at = now;
+    } else if (fix_at >= 0 && now - fix_at > GPS_LOST_MS) {
+        live_view.mode = NAV_NO_FIX;
+    }
+
+    if (demo && !was_demo) {
+        nav_demo_init(&rider, &map_data, nav_demo_start(&map_data));
+        nav_init(&made_up, &map_data, &nav_settings);
+        demo_next = demo_clock = 0;
+    }
+    was_demo = demo;
+    if (!demo) return &live_view;
+    if (now >= demo_next) {
+        demo_next = now + NAV_DEMO_MS;
+        demo_clock += NAV_DEMO_MS * CONFIG_NAV_DEMO_RATE;  // its clock runs fast too
+        const float speed = map_data.roads ? NAV_DEMO_ROAD_SPEED : NAV_DEMO_SPEED;
+        fix = nav_demo_move(&rider, speed * NAV_DEMO_MS / 1000 * CONFIG_NAV_DEMO_RATE, speed);
+        nav_update(&made_up, &fix, demo_clock, &demo_view);
+    }
+    return &demo_view;
+}
+
 // Returns how long the button was held, once it's released, or 0.
 static int64_t button_released(int pin, int64_t *down_since)
 {
@@ -381,6 +437,7 @@ void app_main(void)
     ESP_LOGI(TAG, "Heart-rate zones start at %d, %d, %d, %d and %d, maximum %d", zone.floor[0],
              zone.floor[1], zone.floor[2], zone.floor[3], zone.floor[4], zone.max);
     start_radio();
+    if (location_start() != ESP_OK) ESP_LOGE(TAG, "The GPS port did not start");
 
     // Static, as they are too big for the stack to hold comfortably.
     static ui_model_t demo, shown, view;
@@ -448,8 +505,17 @@ void app_main(void)
             demo_next = now + DEMO_STEP_MS;
         }
 
+        const nav_view_t *nav = navigate(demo_on, now);
         memcpy(&view, demo_on ? &demo : &s_model, sizeof(view));
+        if (page == UI_PAGE_NAV || page == UI_PAGE_TUBE) memcpy(&view.nav, nav, sizeof(view.nav));  // else no redraws
+#ifdef CONFIG_NAV_MILES
+        view.miles = true;
+#endif
+#ifdef CONFIG_NAV_HEADING_UP
+        view.heading_up = true;
+#endif
         view.page = page;
+        radio_prefer_strap(page == UI_PAGE_HEART);
         view.zone = zone;
         view.history_minutes = CONFIG_AXS_HEART_GRAPH_MINUTES;
         if (memcmp(&shown, &view, sizeof(shown)) != 0) {
@@ -458,7 +524,8 @@ void app_main(void)
         }
 
         // Dim when idle, to protect the AMOLED from burn-in.
-        if (demo_on || s_model.live) last_active = now;
+        const bool moving = nav->mode == NAV_TRAIL || nav->mode == NAV_JUNCTION;
+        if (demo_on || s_model.live || moving) last_active = now;
         const int wanted = now - last_active > DIM_AFTER_MS ? DIM : BRIGHT;
         if (wanted != brightness) {
             brightness = wanted;

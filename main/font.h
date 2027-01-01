@@ -20,3 +20,6 @@ extern const font_t font_bpm;    // heart rate: digits and "-"
 extern const font_t font_mid;    // digits, space, "-", "/", ":" and the multiplication sign
 extern const font_t font_ratio;  // digits, space, "-", ".", "/" and the multiplication sign
 extern const font_t font_small;  // printable ASCII
+extern const font_t font_name;   // printable ASCII, for trail names
+extern const font_t font_map;    // printable ASCII, for names on the Tube page
+extern const font_t font_nav;    // digits, ".", ":" and "-", for distance and time

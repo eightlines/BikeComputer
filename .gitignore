@@ -2,3 +2,6 @@ build/
 esp32-ant/
 sdkconfig
 sdkconfig.old
+__pycache__/
+tools/downloads/
+/maps.zip
