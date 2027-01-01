@@ -1,0 +1,125 @@
+/* The look of every trail map. Change something here, reload, and all the maps change with it. */
+:root {
+  color-scheme: dark;
+
+  /* Page */
+  --bg: #212226;      /* background */
+  --deep: #2d2f34;    /* buttons and panels */
+  --line: #45484f;    /* borders */
+  --ink: #f1ece2;     /* text */
+  --soft: #b6b8bc;    /* quieter text */
+  --hot: #f0935a;     /* whatever is picked */
+  --stop: #e39a90;    /* no entry, dead ends */
+  --warn: #e6c474;    /* gates and other warnings */
+  --seg: #8fcfae;     /* timed segments */
+
+  /* "One colour" */
+  --trail: #e4dac4;
+
+  /* "Pastel": softer London Underground colours. If you change these, change the pen names
+     (HUES in trail-map.js) to match. */
+  --trail-1: #e38a84;  /* red */
+  --trail-2: #8cb3e0;  /* blue */
+  --trail-3: #93c89b;  /* green */
+  --trail-4: #ecd385;  /* yellow */
+  --trail-5: #b8a1dc;  /* purple */
+  --trail-6: #efb283;  /* orange */
+  --trail-7: #eaa8c4;  /* pink */
+  --trail-8: #86cec8;  /* turquoise */
+
+  /* "Difficulty" */
+  --easiest: #eeeae0;
+  --green: #86bd8f;
+  --blue: #76a5d1;
+  --black: #121315;
+  --black-edge: #d8d2c4;   /* outline of black trails */
+  --double-black: #d9786a; /* stripe down the middle of double-black trails */
+  --unrated: #8d9196;
+
+  /* Map view */
+  --contour: #e9dfb8;
+  --casing: #17181a;       /* dark edge that keeps trails clear of the land */
+}
+
+* { box-sizing:border-box; min-width:0 }
+html, body { height:100%; margin:0 }
+body { background:var(--bg); color:var(--ink); font:16px/1.45 Barlow,system-ui,sans-serif; display:grid; grid-template-columns:minmax(0,1fr) 320px; overflow:hidden }
+h1, h2, b { font-family:"Barlow Condensed","Arial Narrow",sans-serif; font-weight:600; line-height:1.05; margin:0 }
+button, input, select { font:inherit; color:inherit; min-height:44px; border:1px solid var(--line); background:var(--deep); border-radius:6px; padding:0 12px }
+button { cursor:pointer }
+button:hover { border-color:var(--soft) }
+:focus-visible { outline:3px solid var(--hot); outline-offset:1px }
+main { position:relative }
+canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab }
+#by { position:absolute; right:8px; bottom:8px; padding:4px 8px; border-radius:6px; background:color-mix(in srgb,var(--bg) 80%,transparent); font-size:14px; color:var(--soft); text-decoration:none }
+#by:hover { color:var(--ink); text-decoration:underline }
+#zoom { position:absolute; right:16px; bottom:46px; display:grid; gap:6px }
+#zoom button { width:44px; padding:0; font-size:22px }
+#credit { position:absolute; left:8px; bottom:8px; padding:4px 8px; border-radius:6px; background:color-mix(in srgb,var(--bg) 80%,transparent); font-size:13px; color:var(--soft) }
+a { color:inherit }
+aside { background:var(--bg); border-left:1px solid var(--line); padding:20px; overflow:auto; display:flex; flex-direction:column; gap:16px }
+h1 { font-size:38px }
+aside p { margin:4px 0; color:var(--soft) }
+#card { border-block:1px solid var(--line); padding-block:14px }
+h2 { font-size:24px }
+#card ol { list-style:none; margin:8px 0 0; padding:0 }
+#card li { display:flex; gap:10px; padding:3px 0 }
+#card li b { color:var(--hot); width:14px; font-size:20px }
+#card .no, #card .no b { color:var(--stop) }
+#card svg { display:block; width:190px; margin:4px auto }
+#card button { margin:6px 6px 0 0 }
+#card code { color:var(--ink); overflow-wrap:anywhere }
+#find { width:100% }
+#list { display:grid }
+#list button { border:0; background:none; text-align:left; display:flex; justify-content:space-between; gap:10px; align-items:center; border-radius:4px; padding:0 8px }
+#list button:hover, #list .on { background:var(--deep) }
+#list .on { color:var(--hot) }
+#list span:last-child { color:var(--soft); white-space:nowrap }
+#views { position:absolute; left:16px; top:16px; display:flex; gap:6px; align-items:center; flex-wrap:wrap }
+#views [aria-pressed=true] { background:var(--ink); color:var(--deep); border-color:var(--ink) }
+#levels { position:absolute; left:16px; top:70px; margin:0; padding:8px 12px; list-style:none; background:var(--deep); border-radius:6px; font-size:14px }
+#levels li { padding:1px 0 }
+.key { display:inline-block; width:22px; height:8px; border-radius:4px; margin-right:9px; vertical-align:1px }
+#views select { min-height:32px; padding:0 6px }
+#levels.row { display:flex; gap:16px; background:none; padding:8px 0 }
+#card svg.rise { width:100%; margin:10px 0 2px }
+#card dl { display:grid; grid-template-columns:1fr auto; gap:2px 12px; margin:10px 0 }
+#card dt { color:var(--soft) }
+#card dd { margin:0; text-align:right }
+#paint { display:flex }
+#paint button { flex:1; min-height:38px; padding:0 4px; border-radius:0; margin-left:-1px; font-size:15px }
+#paint button:first-child { border-radius:6px 0 0 6px; margin:0 }
+#paint button:last-child { border-radius:0 6px 6px 0 }
+#paint [aria-pressed=true] { background:var(--ink); color:var(--bg); border-color:var(--ink) }
+#opts { display:grid; gap:8px; margin:12px 0 }
+#opts label { display:flex; justify-content:space-between; align-items:center; min-height:36px }
+#opts select { min-height:36px; width:150px; padding:0 8px }
+#opts input { min-height:0; width:20px; height:20px; accent-color:var(--hot) }
+#views label { display:flex; gap:8px; align-items:center; min-height:44px; padding:0 10px; background:var(--bg); border-radius:6px }
+#views input { min-height:0; width:18px; height:18px; accent-color:var(--hot) }
+[hidden] { display:none!important }
+#card ul { list-style:none; margin:10px 0 0; padding:0 }
+#card ul button { display:block; width:100%; margin:0; border:0; background:none; padding:6px 8px; text-align:left; min-height:44px }
+#card ul button:hover { background:var(--deep) }
+#card small { display:block; color:var(--soft); font-size:14px }
+@media(max-width:640px) {
+  #levels, #levels.row { display:none }
+  #views { left:8px; top:8px; gap:4px }
+  #views button { padding:0 8px; font-size:15px }
+  #credit { font-size:12px; right:118px; left:4px }
+  #by { font-size:13px }
+  #zoom { right:8px }
+  body { grid-template-columns:minmax(0,1fr); grid-template-rows:55% 45% }
+  aside { padding:14px 16px; border:0; border-top:1px solid var(--line) }
+  h1 { font-size:30px }
+}
+
+/* The list of maps (index.html) */
+.gallery { display:block; overflow:auto; max-width:1100px; margin:0 auto; padding:32px 20px; height:auto }
+.gallery ul { list-style:none; margin:24px 0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px }
+.gallery li a { display:block; text-decoration:none; border:1px solid var(--line); border-radius:8px; overflow:hidden }
+.gallery li a:hover { border-color:var(--hot) }
+.gallery img { display:block; width:100%; height:auto }
+.gallery li b { display:block; font-size:22px; padding:12px 14px 2px }
+.gallery li span { display:block; padding:0 14px 14px; color:var(--soft) }
+.gallery p { color:var(--soft); margin:6px 0 }

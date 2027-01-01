@@ -1,0 +1,47 @@
+[
+  {
+    "slug": "bracebridge-resource-management-centre",
+    "title": "Bracebridge Resource Management Centre",
+    "roads": false,
+    "trails": 37,
+    "km": 30.2,
+    "low": 254,
+    "high": 338
+  },
+  {
+    "slug": "hilton-falls",
+    "title": "Hilton Falls",
+    "roads": false,
+    "trails": 75,
+    "km": 73.5,
+    "low": 214,
+    "high": 352
+  },
+  {
+    "slug": "hydrocut",
+    "title": "Hydrocut",
+    "roads": false,
+    "trails": 60,
+    "km": 54.1,
+    "low": 338,
+    "high": 418
+  },
+  {
+    "slug": "sentiers-du-moulin",
+    "title": "Sentiers du Moulin",
+    "roads": false,
+    "trails": 67,
+    "km": 123.5,
+    "low": 170,
+    "high": 686
+  },
+  {
+    "slug": "whistler",
+    "title": "Whistler",
+    "roads": false,
+    "trails": 663,
+    "km": 1100.5,
+    "low": 369,
+    "high": 2808
+  }
+]
