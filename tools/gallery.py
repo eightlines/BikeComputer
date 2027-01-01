@@ -1,4 +1,6 @@
-"""Keeps track of the maps in the maps folder: the list, a small picture of each one, and index.html."""
+"""Keeps track of the maps in the maps folder: the list, a small picture of each one, and index.html.
+
+The list is in maps.json for the website and maps.js for the page, which can't read .json files on your computer."""
 import html, json, math, pathlib, re
 
 MAPS = pathlib.Path(__file__).resolve().parent.parent / "maps"
@@ -71,15 +73,17 @@ def add(slug, title, roads, names, edges, land):
              "km": round(sum(e["length"] for e in edges) / 1000, 1)}
     if land:
         entry.update(low=land["low"], high=land["high"])
-    maps = [m for m in listed() if m["slug"] != slug and (MAPS / f"{m['slug']}.html").exists()] + [entry]
+    maps = [m for m in listed() if m["slug"] != slug and (MAPS / "data" / f"{m['slug']}.js").exists()] + [entry]
     maps.sort(key=lambda m: m["title"].lower())
     (MAPS / "maps.json").write_text(json.dumps(maps, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    (MAPS / "maps.js").write_text("TRAIL_MAPS=" + json.dumps([{"slug": m["slug"], "title": m["title"]} for m in maps],
+                                  ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     write_index(maps)
 
 
 def write_index(maps):
     cards = "\n".join(
-        f'<li><a href="{m["slug"]}.html"><img src="pictures/{m["slug"]}.svg" alt="" width="{WIDE}" height="{TALL}">'
+        f'<li><a href="map.html?map={m["slug"]}"><img src="pictures/{m["slug"]}.svg" alt="" width="{WIDE}" height="{TALL}">'
         f'<b>{html.escape(m["title"])}</b><span>{m["trails"]} named {"roads" if m["roads"] else "trails"}, {m["km"]:g} km</span></a></li>'
         for m in maps)
     (MAPS / "index.html").write_text(f'''<!DOCTYPE html>

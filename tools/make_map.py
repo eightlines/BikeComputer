@@ -450,22 +450,37 @@ def write_page(path, slug, title, roads, names, nodes, edges, features, segments
     countries = sorted({*lands, *(land.get("from", ["ca"]) if land else [])})
     if countries != ["ca"]:
         data["from"] = countries
-    page = (HERE / "map_page.html").read_text(encoding="utf-8")
-    alone = path.resolve().parent != gallery.MAPS
-    if alone:  # a page that has to work without the files beside it
-        css = (gallery.MAPS / "trail-map.css").read_text(encoding="utf-8")
-        code = (gallery.MAPS / "trail-map.js").read_text(encoding="utf-8")
-        page = page.replace('<link href="trail-map.css" rel="stylesheet">', f"<style>\n{css}</style>")
-        page = page.replace('<script src="trail-map.js"></script>', f"<script>\n{code}</script>")
+    data = json.dumps(data, separators=(",", ":"))
+    if not path:  # one more trail system for maps/map.html
+        (gallery.MAPS / "data").mkdir(parents=True, exist_ok=True)
+        (gallery.MAPS / "data" / f"{slug}.js").write_text(f"TRAIL_DATA={data}\n", encoding="utf-8", newline="\n")
+        gallery.add(slug, tidy(title), roads, names, edges, land)
+        return
+    # A page that works by itself, with everything inside
+    page = (gallery.MAPS / "map.html").read_text(encoding="utf-8")
+    css = (gallery.MAPS / "trail-map.css").read_text(encoding="utf-8")
+    code = (gallery.MAPS / "trail-map.js").read_text(encoding="utf-8")
     named = {e["name"] for e in edges if e["name"]}
     about = (f"An interactive map of {len(named)} {'roads' if roads else 'trails'} at {tidy(title)}, drawn as a tube map, "
              "a network, ridgelines and more. From OpenStreetMap data.")
-    page = page.replace("@TITLE@", html.escape(tidy(title))).replace("@ABOUT@", html.escape(about))
-    page = page.replace("@SITE@", gallery.SITE).replace("@SLUG@", slug)
-    page = page.replace("@DATA@", json.dumps(data, separators=(",", ":")).replace("<", "\\u003c"))
+    for old, new in (("<title>Trail map</title>", f"<title>{html.escape(tidy(title))} trail map</title>"),
+                     ("<!--about-->", f'<meta name="description" content="{html.escape(about)}">'),
+                     ('<link href="trail-map.css" rel="stylesheet">', f"<style>\n{css}</style>"),
+                     ('<script src="maps.js"></script>',
+                      '<script id="data" type="application/json">' + data.replace("<", "\\u003c") + "</script>"),
+                     ('<script src="trail-map.js"></script>', f"<script>\n{code}</script>")):
+        if old not in page:
+            sys.exit(f"maps/map.html has lost its {old} line, which --page needs.")
+        page = page.replace(old, new)
     path.write_text(page, encoding="utf-8", newline="\n")
-    if not alone:
-        gallery.add(slug, tidy(title), roads, names, edges, land)
+
+
+def capitals(place):
+    """"charlemont, ma" as "Charlemont, MA". Leaves anything that already has capitals."""
+    if place != place.lower():
+        return place
+    words = re.sub(r"(^|[\s-])(\w)", lambda m: m[1] + m[2].upper(), place)
+    return re.sub(r", (\w\w)$", lambda m: ", " + m[1].upper(), words)
 
 
 def refresh():
@@ -506,8 +521,8 @@ def main():
                      "States, needs rasterio and contourpy). Saved for next time, like the heights")
     ask.add_argument("--heights-file", help="where to keep them (default: tools/downloads/TITLE-heights.json)")
     ask.add_argument("--output", default=str(HERE.parent / "main" / "map_data.c"))
-    ask.add_argument("--page", help="where to write the map you can open in a browser\n"
-                     "(default: maps/TITLE.html. Anywhere else, the page is one file that works by itself)")
+    ask.add_argument("--page", help="write a browser map that's one file and works by itself, instead of adding\n"
+                     "the trails to maps/map.html")
     ask.add_argument("--refresh", action="store_true",
                      help="make all the browser maps again from their saved downloads")
     a = ask.parse_args()
@@ -520,11 +535,10 @@ def main():
             box = find_place(a.place, a.match, a.wider)
         except OSError as err:
             sys.exit(f"The search failed ({err}). Try again in a minute.")
-        a.title = a.title or a.place
+        a.title = a.title or capitals(a.place)
         print("  --bbox " + " ".join(f"{v:.4f}" for v in box))
     title = a.title or ("Hydrocut" if a.hydrocut else "Hilton Falls" if a.hilton_falls else "Map")
     slug = re.sub(r"[^a-z0-9]+", "-", plain(title).lower()).strip("-") or "area"
-    page = a.page or str(gallery.MAPS / f"{slug}.html")
     if not a.input and not box:
         ask.error("choose --place, --hydrocut, --hilton-falls, --bbox or --input")
 
@@ -572,7 +586,7 @@ def main():
     if not a.page_only:
         points = write(pathlib.Path(a.output), title, a.roads, names, nodes, edges, features, segments)
         print(f"Wrote {a.output}: about {(points * 8 + len(edges) * 44 + len(nodes) * 16) / 1024:.0f} KB of flash")
-    write_page(pathlib.Path(page), slug, title, a.roads, names, nodes, edges, features, segments, land, rough, lands)
+    write_page(pathlib.Path(a.page) if a.page else None, slug, title, a.roads, names, nodes, edges, features, segments, land, rough, lands)
 
     totals = collections.defaultdict(float)
     for e in edges:
@@ -582,7 +596,8 @@ def main():
     oneways = sum(e["length"] for e in edges if e["oneway"])
     print(f"{title}: {sum(totals.values()) / 1000:.1f} km, {len(edges)} stretches, {len(nodes)} junctions "
           f"and ends, {oneways / 1000:.1f} km one-way, {len(features)} things to look out for")
-    print(f"Open {page} in a browser to see it")
+    print(f"Open {a.page} in a browser to see it" if a.page else
+          f"Open {gallery.MAPS / 'index.html'} in a browser and choose {title}")
 
 
 if __name__ == "__main__":

@@ -4,7 +4,8 @@
     python tools/publish_maps.py
     python tools/publish_maps.py --to C:/path/to/Portfolio
 
-The website shows every map in maps/maps.json on its Trail Maps page, so a new map needs nothing else.
+The website has one map page, and a data file and a picture for each trail system. It lists whatever is in
+maps/maps.json, so a new trail system needs nothing else.
 """
 import argparse, pathlib, shutil, sys
 
@@ -19,11 +20,12 @@ def main():
     if not (site / "src" / "app.js").exists():
         sys.exit(f"{site} doesn't look like the website. Say where it is with --to.")
     out = site / "trailmaps"
-    (out / "pictures").mkdir(parents=True, exist_ok=True)
+    for folder in ("data", "pictures"):
+        (out / folder).mkdir(parents=True, exist_ok=True)
     maps = gallery.listed()
-    files = ["trail-map.css", "trail-map.js", "maps.json"]
+    files = ["map.html", "trail-map.css", "trail-map.js", "maps.json", "maps.js"]
     for m in maps:
-        files += [f"{m['slug']}.html", f"pictures/{m['slug']}.svg"]
+        files += [f"data/{m['slug']}.js", f"pictures/{m['slug']}.svg"]
     changed = 0
     for name in files:
         source, target = gallery.MAPS / name, out / name
@@ -31,10 +33,16 @@ def main():
             shutil.copyfile(source, target)
             print(f"  {name}")
             changed += 1
-    for old in [*out.glob("*.html"), *out.glob("pictures/*.svg")]:
+    for m in maps:  # each map used to be a page of its own
+        old = out / f"{m['slug']}.html"
+        if old.exists():
+            old.unlink()
+            print(f"  removed {old.name}, which map.html replaces")
+            changed += 1
+    for old in [*out.glob("*.html"), *out.glob("data/*.js"), *out.glob("pictures/*.svg")]:
         if old.relative_to(out).as_posix() not in files:
-            print(f"  {old.name} isn't in the list of maps any more. Delete it from {out} if you don't want it.")
-    print(f"{changed} of {len(files)} files were new or changed.")
+            print(f"  {old.relative_to(out).as_posix()} isn't in the list of maps any more. Delete it from {out} if you don't want it.")
+    print(f"{changed} files were new or changed.")
     if changed:
         print(f'''To put them online, from {site}:
     git add trailmaps

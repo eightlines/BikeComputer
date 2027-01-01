@@ -1,15 +1,18 @@
-// Draws every trail map. Each page in this folder holds only its own trails, in the "data" block;
-// the layout is here and the colours are in trail-map.css, so a change to either reaches all the maps.
-{
-const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i);
+// Draws every trail map. There's one page, map.html, and each trail system is a file of its own in data/.
+// The layout is here and the colours are in trail-map.css, so a change to either reaches all the maps.
+function drawMap(D){
+const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+$('wait')?.remove();document.title=D.title+' trail map';
+// The view is kept in the address, as in map.html#tube, so it can be shared and survives a change of map
+const asked=location.hash.slice(1);
 document.body.insertAdjacentHTML('afterbegin',`<main><canvas id="map" aria-label="Drawing of the trails. Use the list to pick a trail."></canvas>
 <div id="views"><button id="v-mesh" aria-pressed="false">Mesh</button><button id="v-tree" aria-pressed="false">Tree</button><button id="v-ride" aria-pressed="false">Ride</button><button id="v-sun" aria-pressed="false">Sunburst</button><button id="v-ridge" aria-pressed="false" hidden>Ridgeline</button><button id="v-tube" aria-pressed="false">Tube</button><button id="v-chord" aria-pressed="false">Chord</button><button id="v-map" aria-pressed="false">Map</button><label id="loops"><input id="extra" type="checkbox" checked>Loops</label><label id="order" hidden>Sort by <select id="sort"><option value="up">Most climbing</option><option value="steep">Steepest</option><option value="len">Longest</option><option value="name">Name</option></select></label><label id="even" hidden><input id="same" type="checkbox">Same width</label><label id="whole" hidden><input id="every" type="checkbox">All trails</label><button id="v-plot" hidden>SVG for plotter</button><label id="ground" hidden><input id="topo" type="checkbox" checked>Terrain</label></div>
 <ul id="levels" hidden></ul>
 <div id="credit">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a><span id="land" hidden></span><br>Unofficial map. Follow posted signs and closures.</div>
 <a id="by" href="https://brentmarshall.tech">Brent Marshall</a>
 <div id="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="fit" aria-label="Show everything" style="font-size:15px">All</button></div></main>
-<aside><div><h1>${esc(D.title)}</h1><p id="sum"></p></div>
+<aside><div><h1 id="title">${esc(D.title)}</h1><p id="sum"></p></div>
 <div id="paint" role="group" aria-label="Trail colours"><button data-s="one">One colour</button><button data-s="level">Difficulty</button><button data-s="pastel">Pastel</button></div>
 <div id="card" aria-live="polite"></div>
 <input id="find" type="search" placeholder="Find a trail" aria-label="Find a trail" autocomplete="off">
@@ -433,7 +436,7 @@ function paintTree(){g.textBaseline='middle';g.textAlign='left';const size=Math.
 const legend=()=>{$('levels').hidden=!graded()||plotting||mode==='ride'};
 function recolour(s){scheme=s;try{localStorage.setItem('trail-colours',s)}catch{}document.querySelectorAll('#paint button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));if(mesh)mesh.dots.forEach(tint);if(ring){ring=null;if(mode==='chord')bend()}legend();list();card();if(mode==='ridge')keepRidge();draw()}
 document.querySelectorAll('#paint button').forEach(b=>{b.hidden=b.dataset.s==='level'&&!rated;b.onclick=()=>recolour(b.dataset.s)});
-function show(m){if(m===mode)return;saved[mode]=[z,ox,oy];mode=m;if(plotting&&kept)saved.tube=kept;sheet=null;$('levels').classList.toggle('row',m==='ridge');$('order').hidden=$('even').hidden=m!=='ridge';$('ground').hidden=m!=='map'||!land;$('v-plot').hidden=m!=='tube';plotting=0;legend();poke=null;cv.style.cursor='';hover=0;band=null;ray=turn=null;for(const v of['mesh','tree','ride','sun','ridge','tube','chord','map'])$('v-'+v).setAttribute('aria-pressed',v===m);$('loops').hidden=m!=='tree';
+function show(m){if(m===mode)return;try{history.replaceState(null,'',m==='tree'?location.pathname+location.search:'#'+m)}catch{}saved[mode]=[z,ox,oy];mode=m;if(plotting&&kept)saved.tube=kept;sheet=null;$('levels').classList.toggle('row',m==='ridge');$('order').hidden=$('even').hidden=m!=='ridge';$('ground').hidden=m!=='map'||!land;$('v-plot').hidden=m!=='tube';plotting=0;legend();poke=null;cv.style.cursor='';hover=0;band=null;ray=turn=null;for(const v of['mesh','tree','ride','sun','ridge','tube','chord','map'])$('v-'+v).setAttribute('aria-pressed',v===m);$('loops').hidden=m!=='tree';
  if(m==='ride'){trip=[];return ride(pick||+Object.keys(T).find(n=>!T[n].d&&(!lines.length||+n===lines[0][0])),1)}
  if(m==='tube'){stop=null;dig()}$('whole').hidden=m!=='tube'||!vast;if(m==='mesh'){weave();settle()}if(m==='chord')bend();if(m==='sun'){trip=[];pick=pick||+Object.keys(T).find(n=>!T[n].d&&(!lines.length||+n===lines[0][0]));rings();list();fitSun();card();return}if(m==='ridge')stack();list();
  if(saved[m]&&m!=='ridge'){[z,ox,oy]=saved[m];draw()}else if(m==='tree')fitTree();else if(m==='tube')fitTube();else if(m==='mesh')fitMesh();else if(m==='chord')fitChord();else if(m==='ridge')fitRidge();else fit(main);card()}
@@ -526,7 +529,24 @@ cv.onpointerup=e=>{P.delete(e.pointerId);drag=null;if(moved>5)return;
  if(mode==="ride"){const r=Q.find(r=>{const X=r.x*z+ox,Y=r.y*z+oy;return e.offsetX>X-14&&e.offsetX<X+14+r.w&&Math.abs(e.offsetY-Y)<Math.max(9,ROW*z/2)});if(r&&r.d)ride(r.n);return}
  if(mode==="tree"){let hit=0;for(const n in T){const X=T[n].x*z+ox,Y=T[n].y*z+oy;if(e.offsetX>X-14&&e.offsetX<X+14+T[n].w&&Math.abs(e.offsetY-Y)<Math.max(10,ROW*z/2))hit=+n}if(hit||pick)choose(hit||pick);return}
  const x=(e.offsetX-ox)/z,y=(e.offsetY-oy)/z;let b=null,d=14/z;for(const n of J){const q=Math.hypot(n.at[0]-x,n.at[1]-y);if(q<d){d=q;b=n}}sel=b;spot=b?null:[x,y];card();draw()};
-let first=1;const ro=new ResizeObserver(()=>{const r=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;if(first){first=0;fit(main);if(D.roads){$('v-map').setAttribute('aria-pressed',true);$('loops').hidden=true;$('ground').hidden=!land}else{show('tree');delete saved.map}legend()}else draw()});ro.observe(cv);
+let first=1;const ro=new ResizeObserver(()=>{const r=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;if(first){first=0;fit(main);if(D.roads){$('v-map').setAttribute('aria-pressed',true);$('loops').hidden=true;$('ground').hidden=!land}else{show('tree');delete saved.map;const v=$('v-'+asked);if(v&&!v.hidden&&asked!=='plot'&&asked!=='tree')show(asked)}legend()}else draw()});ro.observe(cv);
 recolour(scheme);$('levels').innerHTML=[...new Set(E.filter(e=>e.n).map(e=>e.d??-1))].sort((a,b)=>(a<0)-(b<0)||a-b).map(d=>`<li>${chip(d)}${level(d)[0]}</li>`).join('');
 sel=J.reduce((a,b)=>{const c=n=>new Set(n.ways.map(w=>E[w[0]].n).filter(Boolean)).size;return c(b)>c(a)?b:a});list();card();document.fonts?.load('600 17px "Barlow Condensed"').then(()=>{plant(0);if(mode==='tree')fitTree();else if(mode==='ride'){plan();fitRide()}else if(mode==='tube'){tube=total=null;dig();fitTube()}else if(mode==='mesh'){mesh=null;weave();fitMesh();settle()}else if(mode==='chord'){ring=null;bend();fitChord()}else if(mode==='sun')fitSun();else if(mode==='ridge')fitRidge();else draw()},draw)
+}
+// Loads a trail system and makes the title a menu of the others. The list comes from maps.js.
+{
+const inside=document.getElementById('data'),maps=window.TRAIL_MAPS||[];
+// map.html?map=hydrocut on a computer, or /experiments/trailmaps/hydrocut on the website
+const local=/\/map\.html$/.test(location.pathname),to=s=>local?'map.html?map='+s:s,home=local?'index.html':'../trailmaps';
+const slug=local?new URLSearchParams(location.search).get('map')||maps[0]?.slug:decodeURIComponent(location.pathname.split('/').pop());
+const lost=t=>{const w=document.getElementById('wait');w.textContent=t+' ';const a=document.createElement('a');a.href=home;a.textContent='See all the maps';w.append(a)};
+function menu(){const h=document.getElementById('title'),pick=document.createElement('select');
+ pick.setAttribute('aria-label','Trail system');pick.append(...maps.map(m=>new Option(m.title,m.slug)),new Option('See all the maps…',''));
+ const now=()=>pick.value=slug;now();addEventListener('pageshow',now); // the Back button can bring back the other choice
+ pick.onchange=()=>{location.href=pick.value?to(pick.value)+location.hash:home};
+ h.className='menu';h.append(pick)}
+if(inside)drawMap(JSON.parse(inside.textContent)); // a page that works by itself, with its trails inside
+else if(!maps.some(m=>m.slug===slug))lost("There's no map here with that name.");
+else{const file=document.createElement('script');file.src='data/'+slug+'.js';
+ file.onload=()=>{drawMap(window.TRAIL_DATA);menu()};file.onerror=()=>lost("This map didn't load.");document.head.append(file)}
 }

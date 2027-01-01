@@ -27,6 +27,15 @@
     "high": 1822
   },
   {
+    "slug": "charlemont-ma",
+    "title": "Charlemont, MA",
+    "roads": false,
+    "trails": 73,
+    "km": 155.6,
+    "low": 89,
+    "high": 638
+  },
+  {
     "slug": "gold-bar-rim",
     "title": "Gold Bar Rim",
     "roads": false,
@@ -72,6 +81,15 @@
     "high": 1991
   },
   {
+    "slug": "saratoga-springs-ny",
+    "title": "Saratoga Springs, NY",
+    "roads": false,
+    "trails": 47,
+    "km": 90.9,
+    "low": 56,
+    "high": 241
+  },
+  {
     "slug": "sentiers-du-moulin",
     "title": "Sentiers du Moulin",
     "roads": false,
@@ -88,6 +106,15 @@
     "km": 153.6,
     "low": 1203,
     "high": 1945
+  },
+  {
+    "slug": "wheelerville-ny",
+    "title": "Wheelerville, NY",
+    "roads": false,
+    "trails": 18,
+    "km": 19.7,
+    "low": 470,
+    "high": 753
   },
   {
     "slug": "whistler",

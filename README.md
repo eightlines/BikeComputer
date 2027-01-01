@@ -74,10 +74,10 @@ and rebuild:
 
 ## Trail maps in the browser
 
-`tools/make_map.py` also makes a page for each trail system, in [`maps/`](maps). Open `maps/index.html` to see them all, or
+`tools/make_map.py` also adds trail systems to one shared page in [`maps/`](maps). Open `maps/index.html` and pick one, or
 see them on [brentmarshall.tech](https://brentmarshall.tech/experiments/trailmaps).
 
-Each page shows the trails as a mesh, tree, sunburst, ridgeline, chord diagram, underground-style map or contour map, and
+It shows the trails as a mesh, tree, sunburst, ridgeline, chord diagram, underground-style map or contour map, and
 where you can ride next from each one. You can also copy coordinates from it for the two `.csv` files.
 
 ### Add a trail system
@@ -88,6 +88,7 @@ where you can ride next from each one. You can also copy coordinates from it for
 - `--place` lists what OpenStreetMap has and uses the first. `--match 2` picks the second, and `--wider 2` goes 2 km
   further on every side if trails are cut off. `--bbox` takes an exact area instead.
 - `--page-only` leaves the bike computer's map alone.
+- `--page mymap.html` makes one file that works by itself instead, with no menu.
 - `--heights` adds climbs and descents, and `--terrain` adds contour lines and shaded hills. They work in
   Canada and the United States, from laser scans of the ground, or a rougher map where there are none (30 m in Canada,
   10 m in the U.S.). Tunnels and bridges get a straight slope. The bike computer doesn't use heights yet.
@@ -97,10 +98,12 @@ where you can ride next from each one. You can also copy coordinates from it for
 
 ### Change how the maps look
 
-Every map uses the same two files, so one change reaches all of them. Edit, then reload the page:
+Every map uses the same page, so one change reaches all of them. Edit, then reload:
 
 | File | What's in it |
 |---|---|
+| `maps/map.html` | The page. `map.html?map=hydrocut#tube` opens a map in a view |
+| `maps/data/` | One file for each trail system |
 | `maps/trail-map.css` | Colours (at the top), fonts, sizes and layout |
 | `maps/trail-map.js` | The views and how they're drawn |
 
